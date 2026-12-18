@@ -20,6 +20,7 @@ jobs:
         run: chmod +x gradlew
       - name: Сборка debug APK
         run: |
+          set -o pipefail
           ./gradlew assembleDebug --no-daemon 2>&1 | tee build.log || {
             { grep -E "(^e: |error:|FAILURE:|What went wrong|Execution failed|Caused by|Could not |Unresolved)" build.log || tail -150 build.log; } > /tmp/errs.txt || true
             echo '## Ошибки сборки' >> "$GITHUB_STEP_SUMMARY"
