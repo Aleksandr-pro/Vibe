@@ -50,13 +50,14 @@ active `rgba(255,255,255,0.075)`, линии `--line rgba(255,255,255,0.065)` / 
 
 ## Данные
 
-Track: `{id, title, artist, album, genre, mood, bpm, duration(сек), cover, baseFreq?, chord?[полутон], waveType?, lyrics:[[ts,text]], objectUrl?}`
-- Демо-треки t01..t12 синтезируются Web Audio (baseFreq + аккорд chord, waveType triangle, bpm) — **без аудиофайлов**.
-  Примеры: t11 «Тёплый подоконник» / КИОТ ЛОУ-ФАЙ / «Дождь за окном» / Лоу-фай / Фокус / 74bpm / 185s / COVERS.lofi /
-  baseFreq 196.00 / chord [0,4,7,11]; t12 «Орбита двоих» / ЛУНА И НЕОНО / «Сумерки над луной» / Инди / Весёлое / 110bpm / 214s /
-  COVERS.moon / baseFreq 261.63 / chord [0,4,7,11].
-- Локальные MP3: input[type=file] multiple → objectUrl; трек: artist «Мой файл», album «Загрузки», genre «Своё»,
-  mood «Ночной драйв», bpm 100, duration 210, cover COVERS.tokyo, lyrics [[0,'Локальный аудиофайл']]; unshift в tracks, плейлист[0] и очередь.
+**Решение пользователя (v1.1): контент-заглушек нет** — приложение стартует с пустой библиотеки,
+пользователь сам добавляет MP3, создаёт плейлисты, ищет по своему каталогу. Демо-треки и дефолтные
+плейлисты из шаблона убраны; синтезированный движок остался только для звуков фокуса.
+
+Track: `{id, title, artist, album, genre, mood, bpm, duration(сек), cover, uri?, lyrics:[[ts,text]]}`
+- Локальные MP3: SAF `OpenMultipleDocuments` (audio/*) → content-uri; трек: artist «Мой файл», album «Загрузки»,
+  genre «Своё», mood «Ночной драйв», cover «tokyo», lyrics [[0,'Локальный аудиофайл']]; длительность из MediaMetadataRetriever;
+  unshift в tracks и очередь; URI берутся на хранение (takePersistableUriPermission) и переживают перезапуск.
 - Стейт (persist в localStorage → в нативе SharedPreferences/JSON): theme, tracks(+local), playlists[{id,name,desc,cover,trackIds}],
   likedIds, queue, currentTrackId, currentTime, isPlaying, shuffle, repeat(off|one|all), searchQuery, recentSearches,
   collectionSubTab, tab, sleepTimerEnds, activeFocusSoundId, stats{tracksPlayed, minutesListened, moodPlays}.

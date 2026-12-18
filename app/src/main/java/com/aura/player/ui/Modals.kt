@@ -349,8 +349,8 @@ fun EqModal(state: AuraState, controller: PlayerController, onClose: () -> Unit)
                 )
             }
 
-            // пресеты
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // пресеты (с горизонтальным скроллом — не вылезает за рамки)
+            PillRow {
                 Pill("Плоский", false) {
                     state.eqBass = 1f; state.eqMid = 1f; state.eqTreble = 1f; controller.applyEq()
                 }
@@ -374,7 +374,7 @@ fun EqModal(state: AuraState, controller: PlayerController, onClose: () -> Unit)
             Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
             Text("ТАЙМЕР СНА", color = p.text3, fontSize = 10.5.sp, letterSpacing = 1.sp)
             val left = state.sleepTimerEnds?.let { ((it - System.currentTimeMillis()) / 1000).coerceAtLeast(0) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            PillRow {
                 Pill("Выкл", left == null) { controller.setSleepTimer(null) }
                 listOf(15, 30, 45, 60).forEach { m ->
                     Pill("$m мин", (left ?: -1) in (m * 60 - 59)..(m * 60)) {

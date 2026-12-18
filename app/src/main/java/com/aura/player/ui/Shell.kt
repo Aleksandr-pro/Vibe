@@ -108,13 +108,18 @@ fun Shell(
                     )
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         when (state.tab) {
-                            Tab.WAVE -> WaveScreen(state, controller, onOpenPlaylist = {
-                                state.playlistId = it; state.tab = Tab.PLAYLIST
-                            })
-                            Tab.SEARCH -> SearchScreen(state, controller)
-                            Tab.COLLECTION -> CollectionScreen(state, controller, onOpenPlaylist = {
-                                state.playlistId = it; state.tab = Tab.PLAYLIST
-                            })
+                            Tab.WAVE -> WaveScreen(
+                                state, controller,
+                                onOpenPlaylist = { state.playlistId = it; state.tab = Tab.PLAYLIST },
+                                onPickFiles = onPickFiles,
+                                onNewPlaylist = { showCreatePl = true }
+                            )
+                            Tab.SEARCH -> SearchScreen(state, controller, onPickFiles)
+                            Tab.COLLECTION -> CollectionScreen(
+                                state, controller,
+                                onOpenPlaylist = { state.playlistId = it; state.tab = Tab.PLAYLIST },
+                                onNewPlaylist = { showCreatePl = true }
+                            )
                             Tab.FOCUS -> FocusScreen(state, controller)
                             Tab.STATS -> StatsScreen(state, onCheckUpdate)
                             Tab.PLAYLIST -> PlaylistScreen(state, controller, onBack = {
@@ -161,12 +166,13 @@ fun Shell(
             ) {
                 Box(
                     Modifier
+                        .widthIn(max = 320.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(p.bgElevated)
                         .border(1.dp, p.lineStrong, RoundedCornerShape(10.dp))
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
-                    Text(msg, color = p.text, fontSize = 13.sp)
+                    Text(msg, color = p.text, fontSize = 13.sp, maxLines = 3)
                 }
             }
         }
@@ -465,18 +471,26 @@ private fun PlayerBar(
             .background(p.bgSidebar)
             .border(1.dp, p.line)
     ) {
-        // прогресс-ползунок по всей ширине
-        SlimSlider(
-            value = (state.currentTime / dur).coerceIn(0f, 1f),
-            onSeek = { controller.seekTo(it * dur) },
-            modifier = Modifier.fillMaxWidth().height(18.dp).padding(horizontal = 12.dp)
-        )
+        // время + прогресс по всей ширине (отдельной строкой — не жмёт элементы)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(fmtTime(state.currentTime), color = p.text3, fontSize = 10.sp)
+            SlimSlider(
+                value = (state.currentTime / dur).coerceIn(0f, 1f),
+                onSeek = { controller.seekTo(it * dur) },
+                modifier = Modifier.weight(1f)
+            )
+            Text(fmtTime(dur), color = p.text3, fontSize = 10.sp)
+        }
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             CoverArt(track.cover, 40.dp, Modifier.clickable(onClick = onFullscreen))
             Column(Modifier.weight(1f)) {
@@ -520,31 +534,10 @@ private fun PlayerBar(
                     }
                     state.saveState()
                 }
-            }
-            if (compact) {
-                Column(Modifier.weight(1f)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(fmtTime(state.currentTime), color = p.text3, fontSize = 10.sp)
-                        Spacer(Modifier.weight(1f))
-                        Text(fmtTime(dur), color = p.text3, fontSize = 10.sp)
-                    }
-                    SlimSlider(state.currentTime / dur, { controller.seekTo(it * dur) })
-                }
-            } else {
-                Text(fmtTime(state.currentTime), color = p.text3, fontSize = 11.sp)
-                SliderCompact(state.currentTime / dur, { controller.seekTo(it * dur) })
-                Text(fmtTime(dur), color = p.text3, fontSize = 11.sp)
                 if (state.isPlaying) EqBars(color = p.accent)
                 BarIcon(Icons.Filled.KeyboardArrowDown, "fullscreen", onClick = onFullscreen)
             }
         }
-    }
-}
-
-@Composable
-private fun SliderCompact(value: Float, onSeek: (Float) -> Unit) {
-    Box(Modifier.width(180.dp), contentAlignment = Alignment.Center) {
-        SlimSlider(value, onSeek, Modifier.fillMaxWidth())
     }
 }
 

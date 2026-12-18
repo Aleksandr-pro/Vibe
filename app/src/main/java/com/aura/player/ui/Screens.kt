@@ -3,9 +3,11 @@ package com.aura.player.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,14 +17,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Icon
@@ -45,14 +47,73 @@ import com.aura.player.audio.PlayerController
 import com.aura.player.data.AuraState
 import com.aura.player.data.DemoData
 import com.aura.player.data.Tab
-import com.aura.player.data.Track
+
+/** Строка пилюль с горизонтальным скроллом — не вылезает за рамки экрана. */
+@Composable
+fun PillRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        content = content
+    )
+}
+
+private typealias RowScope = androidx.compose.foundation.layout.RowScope
+
+/** Пустая библиотека: пользователь начинает с нуля. */
+@Composable
+fun EmptyLibrary(onPickFiles: () -> Unit, onNewPlaylist: (() -> Unit)? = null) {
+    val p = LocalPalette.current
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            Modifier.size(84.dp).clip(CircleShape).background(p.accentSoft),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Filled.MusicNote, null, tint = p.accent,
+                modifier = Modifier.size(38.dp)
+            )
+        }
+        Spacer(Modifier.height(18.dp))
+        Text("Пока пусто", color = p.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Добавь свои MP3 — они появятся здесь.\nПлейлисты и коллекцию тоже создаешь ты.",
+            color = p.text3, fontSize = 13.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        Spacer(Modifier.height(20.dp))
+        Pill("Добавить свой MP3", true, onClick = onPickFiles)
+        if (onNewPlaylist != null) {
+            Spacer(Modifier.height(10.dp))
+            Pill("Новый плейлист", false, onClick = onNewPlaylist)
+        }
+    }
+}
 
 // ---------------- Моя волна ----------------
 
 @Composable
-fun WaveScreen(state: AuraState, controller: PlayerController, onOpenPlaylist: (String) -> Unit) {
+fun WaveScreen(
+    state: AuraState,
+    controller: PlayerController,
+    onOpenPlaylist: (String) -> Unit,
+    onPickFiles: () -> Unit,
+    onNewPlaylist: () -> Unit
+) {
     val p = LocalPalette.current
     var mood by remember { mutableStateOf<String?>(null) }
+
+    if (state.tracks.isEmpty()) {
+        EmptyLibrary(onPickFiles, onNewPlaylist)
+        return
+    }
 
     val filtered = state.tracks.filter { mood == null || it.mood == mood }
     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
@@ -65,26 +126,26 @@ fun WaveScreen(state: AuraState, controller: PlayerController, onOpenPlaylist: (
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         item {
             Text(greet, color = p.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text("Твоя персональная волна • ${state.tracks.size} треков", color = p.text3, fontSize = 13.sp)
+            Text(
+                "Твоя персональная волна • ${state.tracks.size} треков",
+                color = p.text3, fontSize = 13.sp
+            )
             Spacer(Modifier.height(12.dp))
         }
         item {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-            ) {
+            PillRow {
                 Pill("Все", mood == null) { mood = null }
                 DemoData.MOODS.forEach { m ->
                     Pill(m, mood == m) { mood = if (mood == m) null else m }
                 }
             }
+            Spacer(Modifier.height(8.dp))
         }
-        // герой
         item {
             val hero = filtered.firstOrNull()
             if (hero != null) {
@@ -98,25 +159,23 @@ fun WaveScreen(state: AuraState, controller: PlayerController, onOpenPlaylist: (
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    CoverArt(hero.cover, 96.dp)
+                    CoverArt(hero.cover, 84.dp)
                     Column(Modifier.weight(1f)) {
                         Text("СЕЙЧАС В ЭФИРЕ", color = p.accent, fontSize = 10.sp, letterSpacing = 1.5.sp)
                         Text(
-                            hero.title, color = p.text, fontSize = 17.sp,
+                            hero.title, color = p.text, fontSize = 16.sp,
                             fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            "${hero.artist} • ${hero.genre} • ${hero.bpm} BPM",
+                            "${hero.artist} • ${hero.genre}",
                             color = p.text2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            hero.mood, color = p.text3, fontSize = 11.sp
-                        )
+                        Text(hero.mood, color = p.text3, fontSize = 11.sp, maxLines = 1)
                     }
                     PlayButton(state.isPlaying && state.currentTrackId == hero.id, {
                         if (state.currentTrackId == hero.id && state.isPlaying) controller.togglePlay()
                         else controller.playTrackById(hero.id, filtered.map { it.id })
-                    }, size = 48.dp)
+                    }, size = 46.dp)
                 }
                 Spacer(Modifier.height(14.dp))
             }
@@ -135,29 +194,35 @@ fun WaveScreen(state: AuraState, controller: PlayerController, onOpenPlaylist: (
                 onLike = { controller.toggleLike(t.id) }
             )
         }
-        item {
-            Spacer(Modifier.height(14.dp))
-            SectionTitle("ПЛЕЙЛИСТЫ")
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                state.playlists.take(3).forEach { pl ->
-                    Column(
-                        Modifier
-                            .width(120.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { onOpenPlaylist(pl.id) }
-                    ) {
-                        CoverArt(pl.cover, 120.dp, Modifier.fillMaxWidth())
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            pl.name, color = p.text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
-                        Text("${pl.trackIds.size} треков", color = p.text3, fontSize = 11.sp)
+        if (state.playlists.isNotEmpty()) {
+            item {
+                Spacer(Modifier.height(14.dp))
+                SectionTitle("ПЛЕЙЛИСТЫ")
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    state.playlists.take(8).forEach { pl ->
+                        Column(
+                            Modifier
+                                .width(120.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { onOpenPlaylist(pl.id) }
+                        ) {
+                            CoverArt(pl.cover, 120.dp, Modifier.fillMaxWidth())
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                pl.name, color = p.text, fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                            Text("${pl.trackIds.size} треков", color = p.text3, fontSize = 11.sp)
+                        }
                     }
                 }
+                Spacer(Modifier.height(20.dp))
             }
-            Spacer(Modifier.height(20.dp))
         }
     }
 }
@@ -165,9 +230,15 @@ fun WaveScreen(state: AuraState, controller: PlayerController, onOpenPlaylist: (
 // ---------------- Поиск ----------------
 
 @Composable
-fun SearchScreen(state: AuraState, controller: PlayerController) {
+fun SearchScreen(state: AuraState, controller: PlayerController, onPickFiles: () -> Unit) {
     val p = LocalPalette.current
     val q = state.searchQuery.trim().lowercase()
+
+    if (state.tracks.isEmpty()) {
+        EmptyLibrary(onPickFiles)
+        return
+    }
+
     val results = if (q.isEmpty()) state.tracks else state.tracks.filter { t ->
         t.title.lowercase().contains(q) || t.artist.lowercase().contains(q) ||
                 t.album.lowercase().contains(q) || t.genre.lowercase().contains(q) ||
@@ -176,7 +247,7 @@ fun SearchScreen(state: AuraState, controller: PlayerController) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         if (q.isEmpty() && state.recentSearches.isNotEmpty()) {
@@ -192,8 +263,8 @@ fun SearchScreen(state: AuraState, controller: PlayerController) {
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.recentSearches.take(6).forEach { rs ->
+                PillRow {
+                    state.recentSearches.take(8).forEach { rs ->
                         Pill(rs, false) { state.searchQuery = rs }
                     }
                 }
@@ -219,6 +290,7 @@ fun SearchScreen(state: AuraState, controller: PlayerController) {
                         ) {
                             state.recentSearches =
                                 (listOf(state.searchQuery.trim()) + state.recentSearches).take(8)
+                            state.saveState()
                         }
                         controller.playTrackById(t.id, results.map { x -> x.id })
                     },
@@ -233,18 +305,23 @@ fun SearchScreen(state: AuraState, controller: PlayerController) {
 // ---------------- Коллекция ----------------
 
 @Composable
-fun CollectionScreen(state: AuraState, controller: PlayerController, onOpenPlaylist: (String) -> Unit) {
+fun CollectionScreen(
+    state: AuraState,
+    controller: PlayerController,
+    onOpenPlaylist: (String) -> Unit,
+    onNewPlaylist: () -> Unit
+) {
     val p = LocalPalette.current
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         item {
             Text("Коллекция", color = p.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillRow {
                 Pill("Лайки", state.collectionSubTab == "likes") {
                     state.collectionSubTab = "likes"; state.saveState()
                 }
@@ -281,7 +358,16 @@ fun CollectionScreen(state: AuraState, controller: PlayerController, onOpenPlayl
             }
             "playlists" -> {
                 if (state.playlists.isEmpty()) {
-                    item { EmptyBox("Плейлистов пока нет") }
+                    item {
+                        Column(
+                            Modifier.fillMaxWidth().padding(top = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text("Плейлистов пока нет", color = p.text3, fontSize = 13.sp)
+                            Pill("Новый плейлист", true, onClick = onNewPlaylist)
+                        }
+                    }
                 } else {
                     items(state.playlists.size) { i ->
                         val pl = state.playlists[i]
@@ -312,9 +398,17 @@ fun CollectionScreen(state: AuraState, controller: PlayerController, onOpenPlayl
                 // альбомы / артисты — сетка карточек
                 val byAlbum = state.tracks.groupBy { it.album }
                 val byArtist = state.tracks.groupBy { it.artist }
-                val source: List<Pair<String, List<Track>>> =
+                val source: List<Pair<String, List<com.aura.player.data.Track>>> =
                     if (state.collectionSubTab == "albums") byAlbum.map { it.key to it.value }
                     else byArtist.map { it.key to it.value }
+                if (source.isEmpty()) {
+                    item {
+                        EmptyBox(
+                            if (state.collectionSubTab == "albums") "Альбомы появятся после добавления треков"
+                            else "Артисты появятся после добавления треков"
+                        )
+                    }
+                }
                 val rows = source.chunked(2)
                 items(rows.size) { r ->
                     Row(
@@ -328,11 +422,12 @@ fun CollectionScreen(state: AuraState, controller: PlayerController, onOpenPlayl
                                         controller.playTrackById(ts.first().id, ts.map { it.id })
                                     }
                             ) {
-                                CoverArt(ts.first().cover, 160.dp, Modifier.fillMaxWidth().height(160.dp))
+                                CoverArt(ts.first().cover, 150.dp, Modifier.fillMaxWidth().height(150.dp))
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     name, color = p.text, fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis
                                 )
                                 Text("${ts.size} треков", color = p.text3, fontSize = 11.sp)
                             }
@@ -354,7 +449,7 @@ fun FocusScreen(state: AuraState, controller: PlayerController) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
@@ -385,7 +480,10 @@ fun FocusScreen(state: AuraState, controller: PlayerController) {
         }
         val rows = DemoData.FOCUS_SOUNDS.chunked(2)
         items(rows.size) { r ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 rows[r].forEach { fs ->
                     val active = state.activeFocusSoundId == fs.id
                     Column(
@@ -406,11 +504,7 @@ fun FocusScreen(state: AuraState, controller: PlayerController) {
                             Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(p.accent, p.accent2)
-                                    )
-                                ),
+                                .background(Brush.linearGradient(listOf(p.accent, p.accent2))),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -423,8 +517,8 @@ fun FocusScreen(state: AuraState, controller: PlayerController) {
                         Text(fs.subtitle, color = p.text3, fontSize = 11.5.sp)
                         if (active) EqBars(color = p.accent)
                     }
-                    if (rows[r].size == 1) Spacer(Modifier.weight(1f))
                 }
+                if (rows[r].size == 1) Spacer(Modifier.weight(1f))
             }
         }
         item { Spacer(Modifier.height(20.dp)) }
@@ -436,12 +530,13 @@ fun FocusScreen(state: AuraState, controller: PlayerController) {
 @Composable
 fun StatsScreen(state: AuraState, onCheckUpdate: () -> Unit) {
     val p = LocalPalette.current
-    val topMood = state.stats.moodPlays.maxByOrNull { it.value }?.key
-    val maxPlays = state.stats.moodPlays.values.maxOrNull() ?: 1
+    val moodPlays = state.stats.moodPlays.filter { it.value > 0 }
+    val topMood = moodPlays.maxByOrNull { it.value }?.key
+    val maxPlays = moodPlays.values.maxOrNull() ?: 1
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
@@ -455,16 +550,15 @@ fun StatsScreen(state: AuraState, onCheckUpdate: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
         }
-        item {
-            SectionTitle("НАСТРОЕНИЯ")
-            Spacer(Modifier.height(8.dp))
-        }
-        if (state.stats.moodPlays.isEmpty()) {
+        if (moodPlays.isEmpty()) {
             item { EmptyBox("Статистика появится после первых прослушиваний") }
         } else {
-            items(DemoData.MOODS.size) { i ->
-                val m = DemoData.MOODS[i]
-                val count = state.stats.moodPlays[m] ?: 0
+            item {
+                SectionTitle("НАСТРОЕНИЯ")
+                Spacer(Modifier.height(8.dp))
+            }
+            items(moodPlays.size) { i ->
+                val (m, count) = moodPlays.entries.sortedByDescending { it.value }[i]
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -480,7 +574,7 @@ fun StatsScreen(state: AuraState, onCheckUpdate: () -> Unit) {
                     ) {
                         Box(
                             Modifier
-                                .fillMaxWidth(if (count == 0) 0f else count.toFloat() / maxPlays)
+                                .fillMaxWidth(count.toFloat() / maxPlays)
                                 .height(8.dp)
                                 .clip(RoundedCornerShape(99.dp))
                                 .background(p.accent)
@@ -492,12 +586,6 @@ fun StatsScreen(state: AuraState, onCheckUpdate: () -> Unit) {
         }
         item {
             Spacer(Modifier.height(10.dp))
-            SectionTitle("ЖАНРЫ")
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DemoData.GENRES.forEach { g -> Pill(g, false) { } }
-            }
-            Spacer(Modifier.height(16.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
             Spacer(Modifier.height(12.dp))
             Row(
@@ -507,7 +595,7 @@ fun StatsScreen(state: AuraState, onCheckUpdate: () -> Unit) {
             ) {
                 Icon(Icons.Filled.BarChart, null, tint = p.text3, modifier = Modifier.size(16.dp))
                 Text(
-                    "Версия 1.0.0",
+                    "Версия ${com.aura.player.BuildConfig.VERSION_NAME}",
                     color = p.text3, fontSize = 12.5.sp,
                     modifier = Modifier.weight(1f)
                 )
@@ -529,7 +617,10 @@ private fun StatCard(title: String, value: String, modifier: Modifier = Modifier
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(value, color = p.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            value, color = p.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
         Text(title, color = p.text3, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -544,7 +635,7 @@ fun PlaylistScreen(state: AuraState, controller: PlayerController, onBack: () ->
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         item {
@@ -564,17 +655,24 @@ fun PlaylistScreen(state: AuraState, controller: PlayerController, onBack: () ->
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    CoverArt(pl.cover, 132.dp)
+                    CoverArt(pl.cover, 120.dp)
                     Column(Modifier.weight(1f)) {
-                        Text(pl.name, color = p.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Text(
+                            pl.name, color = p.text, fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         if (pl.desc.isNotEmpty()) {
-                            Text(pl.desc, color = p.text2, fontSize = 12.5.sp, maxLines = 2)
+                            Text(
+                                pl.desc, color = p.text2, fontSize = 12.5.sp,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis
+                            )
                         }
                         Text("${tracks.size} треков", color = p.text3, fontSize = 11.5.sp)
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillRow {
                     Pill("Играть", true) {
                         tracks.firstOrNull()?.let { controller.playTrackById(it.id, tracks.map { t -> t.id }) }
                     }
@@ -596,6 +694,9 @@ fun PlaylistScreen(state: AuraState, controller: PlayerController, onBack: () ->
                 onClick = { controller.playTrackById(t.id, tracks.map { x -> x.id }) },
                 onLike = { controller.toggleLike(t.id) }
             )
+        }
+        if (pl != null && tracks.isEmpty()) {
+            item { EmptyBox("В плейлисте пока нет треков") }
         }
         item { Spacer(Modifier.height(20.dp)) }
     }

@@ -27,7 +27,7 @@ class AuraState(context: Context) {
     var repeat by mutableStateOf(RepeatMode.OFF)
 
     var likedIds by mutableStateOf(listOf<String>())
-    var playlists by mutableStateOf(DemoData.DEFAULT_PLAYLISTS)
+    var playlists by mutableStateOf(listOf<Playlist>())
     var localTracks by mutableStateOf(listOf<Track>())
 
     var searchQuery by mutableStateOf("")
@@ -51,9 +51,9 @@ class AuraState(context: Context) {
     // Тосты
     var toast by mutableStateOf<String?>(null)
 
-    /** Полный каталог: сначала локальные файлы, потом демо (как в шаблоне: unshift). */
+    /** Каталог: только то, что добавил пользователь. */
     val tracks: List<Track>
-        get() = localTracks + DemoData.TRACKS
+        get() = localTracks
 
     fun getTrack(id: String?): Track? = id?.let { i -> tracks.firstOrNull { it.id == i } }
 
@@ -163,7 +163,7 @@ class AuraState(context: Context) {
                         ids?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
                     )
                 }
-                if (list.isNotEmpty()) playlists = list
+                playlists = list
             }
 
             o.optJSONArray("localTracks")?.let { arr ->
