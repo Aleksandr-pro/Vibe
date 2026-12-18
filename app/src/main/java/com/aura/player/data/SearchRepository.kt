@@ -124,7 +124,7 @@ object SearchRepository {
         when {
             s.isEmpty() -> 0L
             s.length >= 19 -> Instant.parse(s).toEpochMilli()
-            s.length == 10 -> LocalDate.parse(s).atStartOfDay(ZoneOffset.UTC).toEpochMilli()
+            s.length == 10 -> LocalDate.parse(s).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
             else -> 0L
         }
     }.getOrDefault(0L)
