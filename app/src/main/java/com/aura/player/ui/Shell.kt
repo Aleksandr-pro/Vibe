@@ -490,7 +490,7 @@ private fun PlayerBar(
             }
             // лайк
             Icon(
-                if (state.isLiked(track.id)) Icons.Filled.Favorite else androidx.compose.material.icons.Icons.Filled.FavoriteBorder,
+                if (state.isLiked(track.id)) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 "like",
                 tint = if (state.isLiked(track.id)) p.accent else p.text3,
                 modifier = Modifier
@@ -534,7 +534,7 @@ private fun PlayerBar(
                 SliderCompact(state.currentTime / dur, { controller.seekTo(it * dur) })
                 Text(fmtTime(dur), color = p.text3, fontSize = 11.sp)
                 if (state.isPlaying) EqBars(color = p.accent)
-                BarIcon(Icons.Filled.KeyboardArrowDown, "fullscreen", onFullscreen)
+                BarIcon(Icons.Filled.KeyboardArrowDown, "fullscreen", onClick = onFullscreen)
             }
         }
     }
