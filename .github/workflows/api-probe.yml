@@ -2,6 +2,9 @@ name: API Probe (одноразовая проверка контрактов м
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/api-probe.yml"
 
 jobs:
   probe:
