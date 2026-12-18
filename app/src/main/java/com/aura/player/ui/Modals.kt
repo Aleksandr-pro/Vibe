@@ -72,7 +72,7 @@ fun RightPanel(state: AuraState, controller: PlayerController) {
             .border(1.dp, p.line)
     ) {
         Row(
-            Modifier.fillMaxWidth().height(48.dp()).padding(horizontal = 18.dp),
+            Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(18.dp)
         ) {
@@ -465,7 +465,7 @@ fun CreatePlaylistDialog(state: AuraState, onClose: () -> Unit) {
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
             ) {
-                Pill("Отмена", false, onClose)
+                Pill("Отмена", false, onClick = onClose)
                 Pill("Создать", true) {
                     if (name.isBlank()) return@Pill
                     val id = "pl" + System.currentTimeMillis()

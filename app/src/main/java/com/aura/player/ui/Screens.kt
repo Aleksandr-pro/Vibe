@@ -510,7 +510,7 @@ fun StatsScreen(state: AuraState, onCheckUpdate: () -> Unit) {
                     color = p.text3, fontSize = 12.5.sp,
                     modifier = Modifier.weight(1f)
                 )
-                Pill("Проверить обновления", false, onCheckUpdate)
+                Pill("Проверить обновления", false, onClick = onCheckUpdate)
             }
             Spacer(Modifier.height(24.dp))
         }

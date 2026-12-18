@@ -118,7 +118,7 @@ fun EqBars(modifier: Modifier = Modifier, color: Color = LocalPalette.current.ac
 }
 
 @Composable
-fun Pill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun Pill(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val p = LocalPalette.current
     Box(
         modifier = modifier

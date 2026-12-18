@@ -206,8 +206,8 @@ private fun UpdateDialog(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
             ) {
-                Pill("Позже", false, onLater)
-                Pill("Обновить", true, onInstall)
+                Pill("Позже", false, onClick = onLater)
+                Pill("Обновить", true, onClick = onInstall)
             }
         }
     }

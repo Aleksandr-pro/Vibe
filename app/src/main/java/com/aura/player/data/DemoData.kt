@@ -6,8 +6,15 @@ package com.aura.player.data
  */
 object DemoData {
 
-    private fun L(vararg items: Any): List<Pair<Int, String>> =
-        items.chunked(2).map { (a, b) -> (a as Int) to (b as String) }
+    private fun L(vararg items: Any): List<Pair<Int, String>> {
+        val out = ArrayList<Pair<Int, String>>()
+        var i = 0
+        while (i + 1 < items.size) {
+            out.add((items[i] as Int) to (items[i + 1] as String))
+            i += 2
+        }
+        return out
+    }
 
     val TRACKS: List<Track> = listOf(
         Track(
