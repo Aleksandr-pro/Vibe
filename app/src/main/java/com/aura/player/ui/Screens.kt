@@ -19,7 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ChevronRight
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
@@ -302,7 +302,7 @@ fun CollectionScreen(state: AuraState, controller: PlayerController, onOpenPlayl
                                     maxLines = 1, overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Icon(Icons.AutoMirrored.Filled.ChevronRight, null, tint = p.text3)
+                            Icon(Icons.Filled.ChevronRight, null, tint = p.text3)
                         }
                     }
                 }
@@ -413,7 +413,7 @@ fun FocusScreen(state: AuraState, controller: PlayerController) {
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                androidx.compose.material.icons.Icons.Filled.Headphones,
+                                androidx.compose.material.icons.Icons.Filled.MusicNote,
                                 null, tint = Color.White.copy(alpha = 0.9f),
                                 modifier = Modifier.size(18.dp)
                             )

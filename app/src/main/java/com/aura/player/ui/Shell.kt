@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.pointerInput
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,8 +24,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistPlay
@@ -297,7 +295,7 @@ private fun Sidebar(state: AuraState, onNewPlaylist: () -> Unit, onPickFiles: ()
             Icons.Filled.Favorite, "Коллекция", state.tab == Tab.COLLECTION,
             badge = state.likedIds.size.toString()
         ) { state.tab = Tab.COLLECTION }
-        NavItem(Icons.Filled.Headphones, "Фоны", state.tab == Tab.FOCUS) {
+        NavItem(Icons.Filled.MusicNote, "Фоны", state.tab == Tab.FOCUS) {
             state.tab = Tab.FOCUS
         }
         NavItem(Icons.Filled.BarChart, "Вкус", state.tab == Tab.STATS) {
@@ -419,7 +417,7 @@ private fun BottomNav(state: AuraState) {
             Triple(Icons.Filled.AutoAwesome, "Волна", Tab.WAVE),
             Triple(Icons.Filled.Search, "Поиск", Tab.SEARCH),
             Triple(Icons.Filled.Favorite, "Моя", Tab.COLLECTION),
-            Triple(Icons.Filled.Headphones, "Фоны", Tab.FOCUS),
+            Triple(Icons.Filled.MusicNote, "Фоны", Tab.FOCUS),
             Triple(Icons.Filled.BarChart, "Вкус", Tab.STATS)
         ).forEach { (icon, label, tab) ->
             val active = state.tab == tab || (tab == Tab.COLLECTION && state.tab == Tab.PLAYLIST)
@@ -466,25 +464,12 @@ private fun PlayerBar(
             .background(p.bgSidebar)
             .border(1.dp, p.line)
     ) {
-        // тонкая линия перемотки по всей ширине (тап = перемотка)
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(Color.White.copy(alpha = 0.10f))
-                .pointerInput(dur) {
-                    detectTapGestures { offset ->
-                        controller.seekTo((offset.x / size.width.toFloat()) * dur)
-                    }
-                }
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth((state.currentTime / dur).coerceIn(0f, 1f))
-                    .fillMaxHeight()
-                    .background(p.accent)
-            )
-        }
+        // прогресс-ползунок по всей ширине
+        SlimSlider(
+            value = (state.currentTime / dur).coerceIn(0f, 1f),
+            onSeek = { controller.seekTo(it * dur) },
+            modifier = Modifier.fillMaxWidth().height(18.dp).padding(horizontal = 12.dp)
+        )
         Row(
             Modifier
                 .fillMaxWidth()
