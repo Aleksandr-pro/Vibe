@@ -51,11 +51,25 @@ class AuraState(context: Context) {
     // Тосты
     var toast by mutableStateOf<String?>(null)
 
+    // Онлайн-поиск (не сохраняется — живёт только в памяти сессии)
+    var onlineResults by mutableStateOf(listOf<Track>())
+    var onlineArtists by mutableStateOf(listOf<ArtistResult>())
+    var onlineLoading by mutableStateOf(false)
+    var onlineError by mutableStateOf(false)
+    var onlineSort by mutableStateOf(OnlineSort.RELEVANCE)
+    var onlineScope by mutableStateOf(OnlineScope.TRACKS)
+    var onlineArtistView by mutableStateOf<ArtistResult?>(null)
+    var onlineFetchKey by mutableStateOf(0)
+
     /** Каталог: только то, что добавил пользователь. */
     val tracks: List<Track>
         get() = localTracks
 
-    fun getTrack(id: String?): Track? = id?.let { i -> tracks.firstOrNull { it.id == i } }
+    fun getTrack(id: String?): Track? {
+        if (id == null) return null
+        localTracks.firstOrNull { it.id == id }?.let { return it }
+        return onlineResults.firstOrNull { it.id == id }
+    }
 
     fun isLiked(id: String) = likedIds.contains(id)
 

@@ -15,7 +15,10 @@ data class Track(
     val chord: List<Int> = listOf(0, 4, 7, 11),
     val waveType: String = "triangle",
     val lyrics: List<Pair<Int, String>> = emptyList(), // [секунда, строка]
-    val uri: String? = null // content:// для локальных файлов
+    val uri: String? = null, // content:// для локальных файлов, https:// для превью
+    val releasedAt: Long = 0, // эпоха мс — для сортировки «Новинки»
+    val popularity: Int = 0,  // ранг популярности (Deezer) — для сортировки «Популярные»
+    val source: String = "local" // local | itunes | deezer
 )
 
 data class Playlist(

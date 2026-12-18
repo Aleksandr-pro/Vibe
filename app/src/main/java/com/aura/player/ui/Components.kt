@@ -38,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -62,9 +64,21 @@ private fun coverBrush(key: String): Brush = when (key) {
     else -> Brush.linearGradient(listOf(Color(0xFFA78BFA), Color(0xFFFF6B4A)))
 }
 
-/** Обложка: градиент по ключу + иконка (замена base64-картинок из шаблона). */
+/** Обложка: URL (онлайн-треки) грузится через Coil, иначе — градиент по ключу. */
 @Composable
 fun CoverArt(key: String, size: Dp, modifier: Modifier = Modifier) {
+    if (key.startsWith("http")) {
+        AsyncImage(
+            model = key,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+                .size(size)
+                .clip(RoundedCornerShape(size * 0.14f))
+                .background(Color.White.copy(alpha = 0.05f))
+        )
+        return
+    }
     Box(
         modifier = modifier
             .size(size)

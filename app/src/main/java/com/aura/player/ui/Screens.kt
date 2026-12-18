@@ -29,10 +29,13 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +49,12 @@ import androidx.compose.ui.unit.sp
 import com.aura.player.audio.PlayerController
 import com.aura.player.data.AuraState
 import com.aura.player.data.DemoData
+import com.aura.player.data.OnlineScope
+import com.aura.player.data.OnlineSort
+import com.aura.player.data.SearchRepository
 import com.aura.player.data.Tab
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Строка пилюль с горизонтальным скроллом — не вылезает за рамки экрана. */
 @Composable
@@ -84,7 +92,8 @@ fun EmptyLibrary(onPickFiles: () -> Unit, onNewPlaylist: (() -> Unit)? = null) {
         Text("Пока пусто", color = p.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Добавь свои MP3 — они появятся здесь.\nПлейлисты и коллекцию тоже создаешь ты.",
+            "Добавь свои MP3 — они появятся здесь.\n" +
+                    "Или ищи онлайн: введи автора или название\nв строке поиска наверху.",
             color = p.text3, fontSize = 13.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
@@ -227,22 +236,46 @@ fun WaveScreen(
     }
 }
 
-// ---------------- Поиск ----------------
+// ---------------- Поиск (локальный + онлайн) ----------------
 
 @Composable
 fun SearchScreen(state: AuraState, controller: PlayerController, onPickFiles: () -> Unit) {
     val p = LocalPalette.current
-    val q = state.searchQuery.trim().lowercase()
+    val q = state.searchQuery.trim()
+    val coroutineScope = rememberCoroutineScope()
 
-    if (state.tracks.isEmpty()) {
-        EmptyLibrary(onPickFiles)
-        return
+    // Дебаунс: запрос в интернет через 450 мс после ввода
+    LaunchedEffect(q, state.onlineScope, state.onlineFetchKey) {
+        if (q.isEmpty()) {
+            state.onlineResults = emptyList()
+            state.onlineArtists = emptyList()
+            state.onlineArtistView = null
+            state.onlineError = false
+            state.onlineLoading = false
+            return@LaunchedEffect
+        }
+        state.onlineArtistView = null
+        state.onlineLoading = true
+        state.onlineError = false
+        delay(450)
+        try {
+            when (state.onlineScope) {
+                OnlineScope.TRACKS -> state.onlineResults = SearchRepository.searchTracks(q)
+                OnlineScope.ARTISTS -> state.onlineArtists = SearchRepository.searchArtists(q)
+            }
+        } catch (e: Exception) {
+            state.onlineError = true
+        } finally {
+            state.onlineLoading = false
+        }
     }
 
-    val results = if (q.isEmpty()) state.tracks else state.tracks.filter { t ->
-        t.title.lowercase().contains(q) || t.artist.lowercase().contains(q) ||
-                t.album.lowercase().contains(q) || t.genre.lowercase().contains(q) ||
-                t.lyrics.any { it.second.lowercase().contains(q) }
+    val onlineDisplayed = SearchRepository.sort(state.onlineResults, state.onlineSort)
+    val artistView = state.onlineArtistView
+    val localMatches = if (q.isEmpty()) state.tracks else state.tracks.filter { t ->
+        t.title.contains(q, true) || t.artist.contains(q, true) ||
+                t.album.contains(q, true) || t.genre.contains(q, true) ||
+                t.lyrics.any { it.second.contains(q, true) }
     }
 
     LazyColumn(
@@ -250,55 +283,244 @@ fun SearchScreen(state: AuraState, controller: PlayerController, onPickFiles: ()
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        if (q.isEmpty() && state.recentSearches.isNotEmpty()) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Недавние:", color = p.text2, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Text(
-                        "очистить",
-                        color = p.text3, fontSize = 12.sp,
-                        modifier = Modifier.clickable {
-                            state.recentSearches = emptyList(); state.saveState()
+        if (q.isEmpty()) {
+            // ---- пустой запрос: история и моя библиотека ----
+            if (state.recentSearches.isNotEmpty()) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Недавние:", color = p.text2, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(
+                            "очистить",
+                            color = p.text3, fontSize = 12.sp,
+                            modifier = Modifier.clickable {
+                                state.recentSearches = emptyList(); state.saveState()
+                            }
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    PillRow {
+                        state.recentSearches.take(8).forEach { rs ->
+                            Pill(rs, false) { state.searchQuery = rs }
                         }
-                    )
+                    }
+                    Spacer(Modifier.height(12.dp))
                 }
-                Spacer(Modifier.height(8.dp))
-                PillRow {
-                    state.recentSearches.take(8).forEach { rs ->
-                        Pill(rs, false) { state.searchQuery = rs }
+            }
+            if (state.tracks.isEmpty()) {
+                item {
+                    Box(Modifier.fillMaxWidth().height(420.dp)) {
+                        EmptyLibrary(onPickFiles)
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+            } else {
+                item {
+                    SectionTitle("ВСЕ ТРЕКИ")
+                    Spacer(Modifier.height(6.dp))
+                }
+                items(localMatches.size) { i ->
+                    val t = localMatches[i]
+                    TrackRow(
+                        track = t,
+                        playing = state.currentTrackId == t.id && state.isPlaying,
+                        liked = state.isLiked(t.id),
+                        onClick = { controller.playTrackById(t.id, localMatches.map { x -> x.id }) },
+                        onLike = { controller.toggleLike(t.id) }
+                    )
+                }
             }
-        }
-        item {
-            SectionTitle(if (q.isEmpty()) "ВСЕ ТРЕКИ" else "РЕЗУЛЬТАТЫ (${results.size})")
-            Spacer(Modifier.height(6.dp))
-        }
-        if (results.isEmpty()) {
-            item { EmptyBox("Ничего не найдено") }
         } else {
-            items(results.size) { i ->
-                val t = results[i]
-                TrackRow(
-                    track = t,
-                    playing = state.currentTrackId == t.id && state.isPlaying,
-                    liked = state.isLiked(t.id),
-                    onClick = {
-                        if (state.searchQuery.isNotBlank() &&
-                            !state.recentSearches.contains(state.searchQuery.trim())
-                        ) {
-                            state.recentSearches =
-                                (listOf(state.searchQuery.trim()) + state.recentSearches).take(8)
-                            state.saveState()
+            // ---- непустой запрос: онлайн + моя библиотека ----
+            item {
+                if (artistView != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack, "Назад", tint = p.text2,
+                            modifier = Modifier
+                                .size(26.dp).clip(CircleShape)
+                                .clickable { state.onlineFetchKey++ }
+                                .padding(4.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text("Треки артиста", color = p.text3, fontSize = 11.sp)
+                            Text(
+                                artistView.name, color = p.text, fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                        controller.playTrackById(t.id, results.map { x -> x.id })
-                    },
-                    onLike = { controller.toggleLike(t.id) }
+                    }
+                } else {
+                    PillRow {
+                        Pill("Треки", state.onlineScope == OnlineScope.TRACKS) {
+                            state.onlineScope = OnlineScope.TRACKS
+                        }
+                        Pill("Артисты", state.onlineScope == OnlineScope.ARTISTS) {
+                            state.onlineScope = OnlineScope.ARTISTS
+                        }
+                    }
+                }
+                if (state.onlineScope == OnlineScope.TRACKS || artistView != null) {
+                    Spacer(Modifier.height(8.dp))
+                    PillRow {
+                        Pill("Релевантность", state.onlineSort == OnlineSort.RELEVANCE) {
+                            state.onlineSort = OnlineSort.RELEVANCE
+                        }
+                        Pill("Популярные", state.onlineSort == OnlineSort.POPULAR) {
+                            state.onlineSort = OnlineSort.POPULAR
+                        }
+                        Pill("Новинки", state.onlineSort == OnlineSort.NEWEST) {
+                            state.onlineSort = OnlineSort.NEWEST
+                        }
+                        Pill("А–Я", state.onlineSort == OnlineSort.ALPHA) {
+                            state.onlineSort = OnlineSort.ALPHA
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                SectionTitle(
+                    when {
+                        artistView != null -> "ПЕСНИ АРТИСТА · ПРЕВЬЮ 30 СЕК"
+                        state.onlineScope == OnlineScope.ARTISTS -> "ОНЛАЙН · ИСПОЛНИТЕЛИ"
+                        else -> "ОНЛАЙН · ПРЕВЬЮ 30 СЕК"
+                    }
                 )
+                Spacer(Modifier.height(6.dp))
+                if (state.onlineLoading) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(color = p.accent, strokeWidth = 2.dp)
+                        Text("Ищем музыку…", color = p.text3, fontSize = 13.sp)
+                    }
+                } else if (state.onlineError) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            "Не удалось искать — проверь интернет",
+                            color = p.text3, fontSize = 13.sp, modifier = Modifier.weight(1f)
+                        )
+                        Pill("Повторить", false) { state.onlineFetchKey++ }
+                    }
+                }
+            }
+
+            if (!state.onlineLoading && !state.onlineError) {
+                if (state.onlineScope == OnlineScope.ARTISTS && artistView == null) {
+                    if (state.onlineArtists.isEmpty()) {
+                        item { EmptyBox("Исполнители не найдены") }
+                    } else {
+                        items(state.onlineArtists.size) { i ->
+                            ArtistCardRow(state.onlineArtists[i]) {
+                                val a = state.onlineArtists[i]
+                                state.onlineArtistView = a
+                                state.onlineLoading = true
+                                state.onlineError = false
+                                state.onlineSort = OnlineSort.RELEVANCE
+                                coroutineScope.launch {
+                                    try {
+                                        state.onlineResults = SearchRepository.artistTracks(a)
+                                    } catch (e: Exception) {
+                                        state.onlineError = true
+                                    } finally {
+                                        state.onlineLoading = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if (onlineDisplayed.isEmpty()) {
+                        item { EmptyBox("Ничего не найдено онлайн") }
+                    } else {
+                        items(onlineDisplayed.size) { i ->
+                            val t = onlineDisplayed[i]
+                            TrackRow(
+                                track = t,
+                                playing = state.currentTrackId == t.id && state.isPlaying,
+                                liked = state.isLiked(t.id),
+                                onClick = {
+                                    if (state.searchQuery.isNotBlank() &&
+                                        !state.recentSearches.contains(state.searchQuery.trim())
+                                    ) {
+                                        state.recentSearches =
+                                            (listOf(state.searchQuery.trim()) + state.recentSearches).take(8)
+                                        state.saveState()
+                                    }
+                                    controller.playTrackById(t.id, onlineDisplayed.map { x -> x.id })
+                                },
+                                onLike = { controller.toggleLike(t.id) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // ---- моя библиотека по тому же запросу ----
+            if (artistView == null && state.tracks.isNotEmpty()) {
+                item {
+                    Spacer(Modifier.height(14.dp))
+                    SectionTitle("В МОЕЙ БИБЛИОТЕКЕ")
+                    Spacer(Modifier.height(6.dp))
+                }
+                if (localMatches.isEmpty()) {
+                    item { EmptyBox("Нет совпадений в библиотеке") }
+                } else {
+                    items(localMatches.size) { i ->
+                        val t = localMatches[i]
+                        TrackRow(
+                            track = t,
+                            playing = state.currentTrackId == t.id && state.isPlaying,
+                            liked = state.isLiked(t.id),
+                            onClick = { controller.playTrackById(t.id, localMatches.map { x -> x.id }) },
+                            onLike = { controller.toggleLike(t.id) }
+                        )
+                    }
+                }
             }
         }
         item { Spacer(Modifier.height(20.dp)) }
+    }
+}
+
+/** Строка артиста в онлайн-поиске. */
+@Composable
+private fun ArtistCardRow(a: com.aura.player.data.ArtistResult, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val fans = when {
+        a.fans >= 1_000_000 -> String.format(java.util.Locale.US, "%.1f млн слушателей", a.fans / 1_000_000.0)
+        a.fans >= 1_000 -> "${a.fans / 1000} тыс. слушателей"
+        else -> ""
+    }
+    val subtitle = listOf(a.genre, fans).filter { it.isNotEmpty() }.joinToString(" • ")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        CoverArt(a.pictureUrl ?: "", 44.dp)
+        Column(Modifier.weight(1f)) {
+            Text(
+                a.name, color = p.text, fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                subtitle.ifEmpty { "Онлайн-каталог" },
+                color = p.text3, fontSize = 11.5.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
+        Icon(Icons.Filled.ChevronRight, null, tint = p.text3)
     }
 }
 

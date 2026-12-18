@@ -34,7 +34,13 @@ class PlayerController(
         state.loadState()
         applyEqToSynth()
         handler.post(ticker)
-        // восстановление позиции: ничего не запускаем автоматически, только UI-состояние
+        // онлайн-треки живут только в памяти сессии — чистим очередь от осиротевших id
+        state.queue = state.queue.filter { state.getTrack(it) != null }
+        if (state.currentTrackId != null && state.getTrack(state.currentTrackId) == null) {
+            state.currentTrackId = null
+            state.currentTime = 0f
+            state.isPlaying = false
+        }
         if (state.currentTrackId != null && !state.queue.contains(state.currentTrackId)) {
             state.queue = listOf(state.currentTrackId!!) + state.queue
         }
@@ -43,6 +49,7 @@ class PlayerController(
     // ---------- действия ----------
 
     fun playTrackById(id: String, newQueue: List<String>? = null) {
+        val t = state.getTrack(id) ?: return
         if (!newQueue.isNullOrEmpty()) state.queue = newQueue
         else if (!state.queue.contains(id)) state.queue = listOf(id) + state.queue
         val changed = state.currentTrackId != id
@@ -51,7 +58,6 @@ class PlayerController(
         state.isPlaying = true
         state.activeFocusSoundId = null
 
-        val t = state.getTrack(id) ?: return
         startPlayback(t)
 
         if (changed) {

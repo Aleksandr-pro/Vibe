@@ -70,6 +70,27 @@ Track: `{id, title, artist, album, genre, mood, bpm, duration(сек), cover, ur
 - Клавиатура (десктоп): Space play, N/P next/prev, L лайк, M mute, ←/→ ±10с, Esc закрыть.
 - Визуализатор `.eq-bars` играет при воспроизведении.
 
+## Онлайн-поиск (v1.2)
+
+Задача пользователя: «вбил автора → все его треки», поиск по названию, фильтры по популярности и новизне.
+
+Источники (официальные, без ключей — работают из APK; проверены пробником CI `api-probe.yml`):
+- **iTunes Search API** — `search?term=&media=music&entity=song` (limit60), `lookup?id={artistId}&entity=song`
+  (limit200 — «все треки артиста»), `entity=song&attribute=artistTerm` (резерв по имени);
+  поля: trackName, artistName, artistId, previewUrl (30 c), artworkUrl100, releaseDate (новизна),
+  trackTimeMillis (длительность → ограничивается30 c превью), primaryGenreName.
+- **Deezer Search API** — `/search/track`, `/search/artist` (nb_fan, picture_medium), `/artist/{id}/top`;
+  поля: title, artist.name, album.cover_medium, preview, rank (популярность).
+- Spotify требует OAuth-секреты (нельзя вшить в APK); SeFon.pro не имеет публичного API
+  (ссылки на MP3 обфусцированы, парсинг хрупкий и юридически серый) — поэтому не интегрируется.
+
+Механика: дебаунс450 мс → параллельный запрос обоих источников → дедупликация по
+«название|артист» (Deezer первым — сохраняем rank) → клиентская сортировка
+(Релевантность / Популярные / Новинки / А–Я, Collator ru). Вкладки «Треки»/«Артисты»;
+тап по артисту → его треки (back возвращает к выдаче). Превью играет MediaPlayer по https;
+онлайн-треки живут только в памяти сессии (id `on_it_*`/`on_dz_*`), в очередь/лайки попадают,
+после перезапуска очередь чистится от осиротевших id. Обложки — Coil.
+
 ## Обновления (натив)
 
 Проверка `https://api.github.com/repos/Aleksandr-pro/Vibe/releases/latest` → сравнение versionName →
