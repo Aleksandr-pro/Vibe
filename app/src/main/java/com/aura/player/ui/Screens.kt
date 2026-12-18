@@ -413,7 +413,7 @@ fun FocusScreen(state: AuraState, controller: PlayerController) {
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                androidx.compose.material.icons.Icons.Filled.Favorite,
+                                androidx.compose.material.icons.Icons.Filled.Headphones,
                                 null, tint = Color.White.copy(alpha = 0.9f),
                                 modifier = Modifier.size(18.dp)
                             )

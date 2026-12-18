@@ -18,10 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.pointerInput
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
@@ -37,8 +37,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.SlidersHorizontal
-import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -248,7 +247,7 @@ private fun TopBar(state: AuraState, showThemes: Boolean, onOpenEq: () -> Unit) 
                 }
             }
         }
-        TopIcon(Icons.Filled.SlidersHorizontal, "Эквалайзер и таймер сна", onOpenEq)
+        TopIcon(Icons.Filled.Tune, "Эквалайзер и таймер сна", onOpenEq)
         TopIcon(Icons.Filled.PlaylistPlay, "Текст и очередь") { state.rightPanelOpen = !state.rightPanelOpen }
     }
 }
