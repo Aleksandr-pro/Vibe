@@ -89,9 +89,9 @@ class MainActivity : ComponentActivity() {
                             onLater = { pendingUpdate = null },
                             onInstall = {
                                 state.showToast("Скачиваем обновление…")
-                                Updater.download(this, rel.apkUrl) { file ->
+                                Updater.download(this@MainActivity, rel.apkUrl) { file ->
                                     if (file != null) {
-                                        Updater.install(this, file)
+                                        Updater.install(this@MainActivity, file)
                                     } else {
                                         state.showToast("Не удалось скачать обновление")
                                     }
@@ -126,7 +126,7 @@ class MainActivity : ComponentActivity() {
                     genre = "Своё",
                     mood = "Ночной драйв",
                     bpm = 100,
-                    duration = if (durationMs > 0) durationMs / 1000 else 210,
+                    duration = if (durationMs > 0) (durationMs / 1000).toInt() else 210,
                     cover = "tokyo",
                     uri = uri.toString(),
                     lyrics = listOf(0 to "Локальный аудиофайл")

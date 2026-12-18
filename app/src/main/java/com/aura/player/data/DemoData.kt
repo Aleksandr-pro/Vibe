@@ -6,7 +6,8 @@ package com.aura.player.data
  */
 object DemoData {
 
-    private fun L(vararg pairs: Pair<Int, String>) = pairs.toList()
+    private fun L(vararg items: Any): List<Pair<Int, String>> =
+        items.chunked(2).map { (a, b) -> (a as Int) to (b as String) }
 
     val TRACKS: List<Track> = listOf(
         Track(
