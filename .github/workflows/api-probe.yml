@@ -1,4 +1,4 @@
-name: API Probe v2 (уточнение контрактов)
+name: API Probe v3 (все треки артиста в iTunes)
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Уточнения
+      - name: iTunes artist → tracks
         run: |
           python3 - <<'PYEOF'
           import json, urllib.request, urllib.parse
@@ -23,65 +23,43 @@ jobs:
           def emit(msg):
               print(f"::notice title=probe::{msg.replace(chr(10), ' ')[:480]}")
 
-          # 1. iTunes: точное имя поля длительности + media=music
+          # Способ A: lookup по artistId из результатов поиска треков
           try:
               q = urllib.parse.quote("daft punk")
-              d = fetch(f"https://itunes.apple.com/search?term={q}&media=music&entity=song&limit=3")
+              d = fetch(f"https://itunes.apple.com/search?term={q}&media=music&entity=song&limit=5")
               r0 = d["results"][0]
-              time_keys = [k for k in r0.keys() if "time" in k.lower() or "dur" in k.lower()]
-              emit("ITUNES time_keys=%s vals=%s" % (time_keys, [r0.get(k) for k in time_keys]))
+              aid = r0.get("artistId")
+              lk = fetch(f"https://itunes.apple.com/lookup?id={aid}&media=music&entity=song&limit=200")
+              tracks = [x for x in lk.get("results", []) if x.get("wrapperType") == "track"]
+              arts = [x for x in lk.get("results", []) if x.get("wrapperType") == "artist"]
+              names = [t.get("trackName") for t in tracks[:4]]
+              times = all("trackTimeMillis" in t for t in tracks[:10])
+              emit("LOOKUP_A artistId=%s n=%s arts=%s allTime=%s sample=%s" % (
+                  aid, len(tracks), len(arts), times, names))
           except Exception as e:
-              emit("ITUNES_DUR FAIL " + repr(e))
+              emit("LOOKUP_A FAIL " + repr(e))
 
-          # 2. iTunes: entity=artist с media=music
+          # Способ B: term + attribute=artistTerm (песни этого артиста)
           try:
               q = urllib.parse.quote("daft punk")
-              d = fetch(f"https://itunes.apple.com/search?term={q}&media=music&entity=artist&limit=3")
-              a0 = d["results"][0] if d.get("results") else {}
-              emit("ITUNES_ARTIST2 name=%s id=%s genre=%s art=%s" % (
-                  a0.get("artistName"), a0.get("artistId"),
-                  a0.get("primaryGenreName"), bool(a0.get("artworkUrl100"))))
-              aid = a0.get("artistId")
-              if aid:
-                  lk = fetch(f"https://itunes.apple.com/lookup?id={aid}&media=music&entity=song&limit=10")
-                  tracks = [x for x in lk.get("results", []) if x.get("wrapperType") == "track"]
-                  kinds = [x.get("wrapperType") for x in lk.get("results", [])[:6]]
-                  t = tracks[0] if tracks else {}
-                  emit("ITUNES_LOOKUP n=%s kinds=%s first=%s time=%s prev=%s" % (
-                      lk.get("resultCount"), kinds, t.get("trackName"),
-                      t.get("trackTimeMillis"), bool(t.get("previewUrl"))))
+              d = fetch(f"https://itunes.apple.com/search?term={q}&media=music&entity=song&attribute=artistTerm&limit=50")
+              tracks = d.get("results", [])
+              artists = sorted({t.get("artistName") for t in tracks})
+              emit("ATTR_B n=%s artists=%s sample=%s" % (
+                  d.get("resultCount"), artists[:5],
+                  [t.get("trackName") for t in tracks[:4]]))
           except Exception as e:
-              emit("ITUNES_ARTIST2 FAIL " + repr(e))
+              emit("ATTR_B FAIL " + repr(e))
 
-          # 3. iTunes: кириллица
+          # Способ C: кириллический артист через lookup
           try:
-              q = urllib.parse.quote("Кино Война")
-              d = fetch(f"https://itunes.apple.com/search?term={q}&media=music&entity=song&limit=3")
-              names = [(x.get("trackName"), x.get("artistName")) for x in d.get("results", [])[:3]]
-              emit("ITUNES_RU n=%s sample=%s" % (d.get("resultCount"), names))
+              q = urllib.parse.quote("Кино")
+              d = fetch(f"https://itunes.apple.com/search?term={q}&media=music&entity=song&limit=5")
+              aid = d["results"][0].get("artistId")
+              lk = fetch(f"https://itunes.apple.com/lookup?id={aid}&media=music&entity=song&limit=200")
+              tracks = [x for x in lk.get("results", []) if x.get("wrapperType") == "track"]
+              emit("LOOKUP_RU artistId=%s n=%s sample=%s" % (
+                  aid, len(tracks), [t.get("trackName") for t in tracks[:4]]))
           except Exception as e:
-              emit("ITUNES_RU FAIL " + repr(e))
-
-          # 4. Deezer: album подключи (release_date?) + кириллица + plain q
-          try:
-              q = urllib.parse.quote("Кино Война")
-              d = fetch(f"https://api.deezer.com/search/track?q={q}&limit=3")
-              r0 = d["data"][0] if d.get("data") else {}
-              alb = r0.get("album") or {}
-              emit("DEEZER_RU n=%s title=%s artist=%s album_keys=%s rel=%s" % (
-                  len(d.get("data", [])), r0.get("title"),
-                  (r0.get("artist") or {}).get("name"), sorted(alb.keys()), alb.get("release_date")))
-          except Exception as e:
-              emit("DEEZER_RU FAIL " + repr(e))
-
-          # 5. Deezer: есть ли release_date в top-треках
-          try:
-              top = fetch("https://api.deezer.com/artist/27/top?limit=3")
-              t0 = top["data"][0]
-              alb = t0.get("album") or {}
-              emit("DEEZER_TOP album_keys=%s rel=%s date=%s" % (
-                  sorted(alb.keys()), alb.get("release_date"), t0.get("date"))
-              )
-          except Exception as e:
-              emit("DEEZER_TOP FAIL " + repr(e))
+              emit("LOOKUP_RU FAIL " + repr(e))
           PYEOF
