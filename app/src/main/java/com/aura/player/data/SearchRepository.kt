@@ -102,9 +102,36 @@ object SearchRepository {
         }
     }
 
+    /**
+     * Точное сопоставление «трек из импортированного плейлиста» → трек каталога.
+     * Правило: совпадает артист (полностью или содержится) И название
+     * (полностью или содержится, например с версией/ремиксом).
+     */
+    suspend fun matchTrack(title: String, artist: String): Track? {
+        val cands = runCatching { searchTracks("$title $artist") }.getOrDefault(emptyList())
+        if (cands.isEmpty()) return null
+        val nt = norm(title)
+        val na = norm(artist)
+        var best: Track? = null
+        var bestScore = 0
+        for (t in cands) {
+            val t1 = norm(t.title)
+            val a1 = norm(t.artist)
+            val titleOk = t1 == nt || (nt.isNotEmpty() && (t1.contains(nt) || nt.contains(t1)))
+            val artistOk = na.isNotEmpty() && (a1 == na || a1.contains(na) || na.contains(a1))
+            if (!titleOk || !artistOk) continue
+            val score = (if (t1 == nt) 2 else 1) + (if (a1 == na) 2 else 1)
+            if (score > bestScore) { bestScore = score; best = t }
+        }
+        return best
+    }
+
+    private fun norm(s: String): String =
+        s.lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+
     // ---------- HTTP ----------
 
-    private fun get(rawUrl: String): String {
+    internal fun get(rawUrl: String): String {
         val conn = URL(rawUrl).openConnection() as HttpURLConnection
         conn.connectTimeout = 8000
         conn.readTimeout = 12000

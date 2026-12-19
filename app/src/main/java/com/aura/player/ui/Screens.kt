@@ -72,7 +72,11 @@ private typealias RowScope = androidx.compose.foundation.layout.RowScope
 
 /** Пустая библиотека: пользователь начинает с нуля. */
 @Composable
-fun EmptyLibrary(onPickFiles: () -> Unit, onNewPlaylist: (() -> Unit)? = null) {
+fun EmptyLibrary(
+    onPickFiles: () -> Unit,
+    onNewPlaylist: (() -> Unit)? = null,
+    onImport: (() -> Unit)? = null
+) {
     val p = LocalPalette.current
     Column(
         Modifier.fillMaxSize().padding(horizontal = 32.dp),
@@ -103,6 +107,10 @@ fun EmptyLibrary(onPickFiles: () -> Unit, onNewPlaylist: (() -> Unit)? = null) {
             Spacer(Modifier.height(10.dp))
             Pill("Новый плейлист", false, onClick = onNewPlaylist)
         }
+        if (onImport != null) {
+            Spacer(Modifier.height(10.dp))
+            Pill("Импорт из Spotify / Deezer", false, onClick = onImport)
+        }
     }
 }
 
@@ -114,13 +122,14 @@ fun WaveScreen(
     controller: PlayerController,
     onOpenPlaylist: (String) -> Unit,
     onPickFiles: () -> Unit,
-    onNewPlaylist: () -> Unit
+    onNewPlaylist: () -> Unit,
+    onImport: (() -> Unit)? = null
 ) {
     val p = LocalPalette.current
     var mood by remember { mutableStateOf<String?>(null) }
 
     if (state.tracks.isEmpty()) {
-        EmptyLibrary(onPickFiles, onNewPlaylist)
+        EmptyLibrary(onPickFiles, onNewPlaylist, onImport)
         return
     }
 
@@ -239,7 +248,12 @@ fun WaveScreen(
 // ---------------- Поиск (локальный + онлайн) ----------------
 
 @Composable
-fun SearchScreen(state: AuraState, controller: PlayerController, onPickFiles: () -> Unit) {
+fun SearchScreen(
+    state: AuraState,
+    controller: PlayerController,
+    onPickFiles: () -> Unit,
+    onImport: (() -> Unit)? = null
+) {
     val p = LocalPalette.current
     val q = state.searchQuery.trim()
     val coroutineScope = rememberCoroutineScope()
@@ -309,7 +323,7 @@ fun SearchScreen(state: AuraState, controller: PlayerController, onPickFiles: ()
             if (state.tracks.isEmpty()) {
                 item {
                     Box(Modifier.fillMaxWidth().height(420.dp)) {
-                        EmptyLibrary(onPickFiles)
+                        EmptyLibrary(onPickFiles, null, onImport)
                     }
                 }
             } else {
@@ -531,7 +545,8 @@ fun CollectionScreen(
     state: AuraState,
     controller: PlayerController,
     onOpenPlaylist: (String) -> Unit,
-    onNewPlaylist: () -> Unit
+    onNewPlaylist: () -> Unit,
+    onImport: (() -> Unit)? = null
 ) {
     val p = LocalPalette.current
 
@@ -555,6 +570,9 @@ fun CollectionScreen(
                 }
                 Pill("Артисты", state.collectionSubTab == "artists") {
                     state.collectionSubTab = "artists"; state.saveState()
+                }
+                if (onImport != null) {
+                    Pill("Импорт", false, onClick = onImport)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -588,6 +606,9 @@ fun CollectionScreen(
                         ) {
                             Text("Плейлистов пока нет", color = p.text3, fontSize = 13.sp)
                             Pill("Новый плейлист", true, onClick = onNewPlaylist)
+                            if (onImport != null) {
+                                Pill("Импорт из Spotify / Deezer", false, onClick = onImport)
+                            }
                         }
                     }
                 } else {

@@ -20,10 +20,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -47,7 +50,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,8 +63,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aura.player.audio.PlayerController
 import com.aura.player.data.AuraState
+import com.aura.player.data.ImportDraft
+import com.aura.player.data.ImportRepository
 import com.aura.player.data.Playlist
 import com.aura.player.data.RepeatMode
+import com.aura.player.data.SearchRepository
+import com.aura.player.data.Track
 
 // ---------------- Правая панель: Текст / Очередь ----------------
 
@@ -484,6 +493,139 @@ fun CreatePlaylistDialog(state: AuraState, onClose: () -> Unit) {
                     state.showToast("Плейлист «${name.trim()}» создан")
                     state.saveState()
                     onClose()
+                }
+            }
+        }
+    }
+}
+
+// ---------------- Импорт плейлиста (Spotify / Deezer по ссылке) ----------------
+
+@Composable
+fun ImportDialog(state: AuraState, onClose: () -> Unit) {
+    val p = LocalPalette.current
+    var url by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf<ImportDraft?>(null) }
+    var phase by remember { mutableStateOf("idle") } // idle | fetching | preview | working | error
+    var err by remember { mutableStateOf<String?>(null) }
+    var done by remember { mutableStateOf(0) }
+    var total by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.55f))
+            .clickable(onClick = onClose),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            Modifier
+                .padding(24.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(p.bgElevated)
+                .border(1.dp, p.lineStrong, RoundedCornerShape(14.dp))
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text("Импорт плейлиста", color = p.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "Скопируй ссылку на плейлист в Spotify или Deezer, вставь её здесь — " +
+                        "треки подберутся в нашем каталоге и появятся в «Коллекции».",
+                color = p.text3, fontSize = 13.sp, lineHeight = 18.sp
+            )
+            OutlinedTextField(
+                value = url,
+                onValueChange = { url = it },
+                label = { Text("Ссылка на плейлист", color = p.text3) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                colors = tfColors()
+            )
+            err?.let { Text(it, color = Color(0xFFFF7A6B), fontSize = 12.5.sp) }
+            if (phase == "fetching") {
+                Text("Загружаем список треков…", color = p.text3, fontSize = 13.sp)
+            }
+            draft?.let { d ->
+                Text(
+                    d.name, color = p.text, fontSize = 14.5.sp,
+                    fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
+                Text("${d.source} • ${d.tracks.size} треков", color = p.text3, fontSize = 12.sp)
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    d.tracks.forEach { t ->
+                        Text(
+                            if (t.artist.isEmpty()) t.title else "${t.artist} — ${t.title}",
+                            color = p.text2, fontSize = 13.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            if (phase == "working") {
+                Text(
+                    "Сопоставляем с каталогом: $done / $total",
+                    color = p.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
+            ) {
+                Pill("Отмена", false, onClick = onClose)
+                when (phase) {
+                    "idle", "error" -> Pill("Загрузить", true) {
+                        if (url.isBlank()) { err = "Вставь ссылку на плейлист"; return@Pill }
+                        err = null
+                        draft = null
+                        phase = "fetching"
+                        scope.launch {
+                            runCatching { ImportRepository.fetch(url) }.fold(
+                                onSuccess = { draft = it; phase = "preview" },
+                                onFailure = {
+                                    phase = "error"
+                                    val m = it.message ?: ""
+                                    err = if (m.startsWith("Поддерживаются") || m.startsWith("Не удалось") ||
+                                        m.startsWith("Плейлист") || m.startsWith("Не ")
+                                    ) m else "Не удалось загрузить — проверь ссылку и интернет"
+                                }
+                            )
+                        }
+                    }
+
+                    "preview" -> Pill("Импортировать (${draft?.tracks?.size ?: 0})", true) {
+                        val d = draft ?: return@Pill
+                        if (d.tracks.isEmpty()) return@Pill
+                        phase = "working"
+                        total = d.tracks.size
+                        done = 0
+                        scope.launch {
+                            val matched = ArrayList<Track>()
+                            var miss = 0
+                            for ((i, t) in d.tracks.withIndex()) {
+                                val m = runCatching {
+                                    SearchRepository.matchTrack(t.title, t.artist)
+                                }.getOrNull()
+                                if (m != null) matched += m else miss++
+                                done = i + 1
+                            }
+                            val n = state.addImportedPlaylist(d.name, matched)
+                            state.showToast(
+                                if (miss == 0) "Импорт готов: $n треков в «${d.name}»"
+                                else "Импорт: $n треков, не найдено $miss"
+                            )
+                            onClose()
+                        }
+                    }
+
+                    else -> Text("Подожди…", color = p.text3, fontSize = 13.sp)
                 }
             }
         }

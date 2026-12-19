@@ -80,6 +80,7 @@ fun Shell(
     var fullscreen by remember { mutableStateOf(false) }
     var showEq by remember { mutableStateOf(false) }
     var showCreatePl by remember { mutableStateOf(false) }
+    var showImport by remember { mutableStateOf(false) }
 
     // тост
     val toast = state.toast
@@ -122,13 +123,18 @@ fun Shell(
                                 state, controller,
                                 onOpenPlaylist = { state.playlistId = it; state.tab = Tab.PLAYLIST },
                                 onPickFiles = onPickFiles,
-                                onNewPlaylist = { showCreatePl = true }
+                                onNewPlaylist = { showCreatePl = true },
+                                onImport = { showImport = true }
                             )
-                            Tab.SEARCH -> SearchScreen(state, controller, onPickFiles)
+                            Tab.SEARCH -> SearchScreen(
+                                state, controller, onPickFiles,
+                                onImport = { showImport = true }
+                            )
                             Tab.COLLECTION -> CollectionScreen(
                                 state, controller,
                                 onOpenPlaylist = { state.playlistId = it; state.tab = Tab.PLAYLIST },
-                                onNewPlaylist = { showCreatePl = true }
+                                onNewPlaylist = { showCreatePl = true },
+                                onImport = { showImport = true }
                             )
                             Tab.FOCUS -> FocusScreen(state, controller)
                             Tab.STATS -> StatsScreen(state, onCheckUpdate)
@@ -164,6 +170,9 @@ fun Shell(
                 state = state,
                 onClose = { showCreatePl = false }
             )
+        }
+        if (showImport) {
+            ImportDialog(state = state, onClose = { showImport = false })
         }
 
         // Тост (fade-in снизу, над плеер-баром)

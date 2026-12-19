@@ -73,6 +73,54 @@ class AuraState(context: Context) {
 
     fun isLiked(id: String) = likedIds.contains(id)
 
+    /**
+     * Импорт плейлиста: треки попадают в онлайн-каталог (с дедупом по id),
+     * создаётся локальный плейлист. Онлайн-треки, на которые ссылаются
+     * плейлисты/лайки, переживают рестарт — см. saveState/loadState.
+     */
+    fun addImportedPlaylist(name: String, tracks: List<Track>): Int {
+        val have = (localTracks + onlineResults).map { it.id }.toHashSet()
+        onlineResults = onlineResults + tracks.filter { it.id !in have }
+        val ids = tracks.map { it.id }.distinct()
+        val covers = listOf("tokyo", "lofi", "moon", "sunset", "waves", "retro")
+        playlists = playlists + Playlist(
+            "pl_${System.currentTimeMillis()}",
+            name.ifBlank { "Импорт" },
+            "Импорт из каталога",
+            covers.random(),
+            ids
+        )
+        saveState()
+        return ids.size
+    }
+
+    private fun trackToJson(t: Track): JSONObject = JSONObject().apply {
+        put("id", t.id); put("title", t.title); put("artist", t.artist); put("album", t.album)
+        put("genre", t.genre); put("mood", t.mood); put("bpm", t.bpm); put("duration", t.duration)
+        put("cover", t.cover); put("uri", t.uri ?: JSONObject.NULL)
+        put("releasedAt", t.releasedAt); put("popularity", t.popularity); put("source", t.source)
+    }
+
+    private fun trackFromJson(o: JSONObject?): Track? = o?.let { j ->
+        runCatching {
+            Track(
+                id = j.getString("id"),
+                title = j.optString("title"),
+                artist = j.optString("artist"),
+                album = j.optString("album"),
+                genre = j.optString("genre"),
+                mood = j.optString("mood"),
+                bpm = j.optInt("bpm"),
+                duration = j.optInt("duration"),
+                cover = j.optString("cover"),
+                uri = if (j.isNull("uri")) null else j.optString("uri"),
+                releasedAt = j.optLong("releasedAt"),
+                popularity = j.optInt("popularity"),
+                source = j.optString("source", "deezer")
+            )
+        }.getOrNull()
+    }
+
     fun showToast(msg: String) {
         toast = msg
     }
@@ -117,6 +165,12 @@ class AuraState(context: Context) {
                 pls.put(po)
             }
             o.put("playlists", pls)
+
+            // онлайн-треки, на которые ссылаются плейлисты/лайки (импорт переживает рестарт)
+            val referenced = (likedIds + playlists.flatMap { it.trackIds }).toHashSet()
+            val onl = JSONArray()
+            onlineResults.filter { referenced.contains(it.id) }.forEach { onl.put(trackToJson(it)) }
+            o.put("onlineTracks", onl)
 
             val lt = JSONArray()
             localTracks.forEach { t ->
@@ -178,6 +232,11 @@ class AuraState(context: Context) {
                     )
                 }
                 playlists = list
+            }
+
+            o.optJSONArray("onlineTracks")?.let { arr ->
+                val list = (0 until arr.length()).mapNotNull { i -> trackFromJson(arr.optJSONObject(i)) }
+                if (list.isNotEmpty()) onlineResults = list
             }
 
             o.optJSONArray("localTracks")?.let { arr ->
