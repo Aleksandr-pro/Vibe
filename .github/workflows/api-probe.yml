@@ -10,7 +10,7 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Импорт плейлистов — Spotify / Deezer / Яндекс.Музыка
+      - name: Импорт плейлистов v5 — глубокая проверка структур
         run: |
           python3 - <<'PYEOF'
           import json, re, urllib.request, urllib.error
@@ -31,32 +31,42 @@ jobs:
           def emit(msg):
               print(f"::notice title=probe::{msg.replace(chr(10), ' ')[:480]}")
 
-          # SPOT_EMB — публичный embed-плейлист: есть ли список треков без OAuth?
+          # SPOT_TL — embed: сколько треков и какая структура
           st, b = fetch("https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M")
-          marks = [m for m in ["__NEXT_DATA__", "trackList", '"artists"', "Spotify.Entity", "application/ld+json", '"name"'] if m in b]
-          i = b.find('"name"')
-          emit("SPOT_EMB http=%s len=%s marks=%s slice=%s" % (st, len(b), marks, b[i:i+280] if i >= 0 else "NO_NAME"))
+          n_tracks = len(re.findall(r'spotify:track:', b))
+          i = b.find('"trackList"')
+          emit("SPOT_TL embed http=%s trackUris=%s slice=%s" % (st, n_tracks, b[i:i+420] if i >= 0 else "NO_trackList"))
 
-          # SPOT_OEMBED — метаданные (название/обложка) без ключа
-          st, b = fetch("https://open.spotify.com/oembed?url=https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M")
-          emit("SPOT_OEMBED http=%s %s" % (st, b[:350]))
+          # SPOT_PAGE — обычная страница плейлиста (больше треков?)
+          st, b = fetch("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M")
+          n_tracks = len(re.findall(r'spotify:track:', b))
+          emit("SPOT_PAGE http=%s len=%s trackUris=%s" % (st, len(b), n_tracks))
 
-          # DZ_PL — официальный публичный API Deezer: треки плейлиста
-          st, b = fetch("https://api.deezer.com/playlist/3153467802/tracks?limit=3")
+          # DZ_ART — artist в треке плейлиста Deezer
+          st, b = fetch("https://api.deezer.com/playlist/3153467802/tracks?limit=2")
           try:
               j = json.loads(b)
-              tr = j.get("data", [])
-              emit("DZ_PL http=%s n=%s first=%s" % (st, len(tr), json.dumps(tr[0], ensure_ascii=False)[:330] if tr else b[:220]))
+              t = j["data"][0]
+              emit("DZ_ART artist=%s album=%s dur=%s" % (
+                  json.dumps(t.get("artist"), ensure_ascii=False)[:180],
+                  json.dumps(t.get("album"), ensure_ascii=False)[:150],
+                  t.get("duration")))
           except Exception as e:
-              emit("DZ_PL http=%s parse=%s %s" % (st, e, b[:200]))
+              emit("DZ_ART parse=%s %s" % (e, b[:200]))
 
-          # YM_PL — публичная страница плейлиста Яндекс.Музыки: встроенный JSON?
+          # YM_DEEP — Яндекс.Музыка: структура треков во встроенном состоянии
           st, b = fetch("https://music.yandex.ru/users/yamusic-daily/playlists/3")
-          marks = [m for m in ["Playlists", "playlist", "track", "__INITIAL", "window.", "var "] if m in b]
-          m = re.search(r'"title"\s*:\s*"[^"]{1,60}"', b)
-          emit("YM_PL http=%s len=%s marks=%s slice=%s" % (st, len(b), marks, (m.group(0) if m else b[:220].replace(chr(10), " "))))
+          # ищем маркеры массивов треков
+          m = re.search(r'"trackCount"\s*:\s*\d+', b)
+          tc = m.group(0) if m else "no trackCount"
+          m2 = re.search(r'"track"\s*:\s*\{', b)
+          mt = b[m2.start():m2.start()+400] if m2 else "NO_track_obj"
+          m3 = re.search(r'"artists"\s*:\s*\[\s*\{', b)
+          ar = b[m3.start():m3.start()+250] if m3 else "NO_artists"
+          n_t = len(re.findall(r'music.yandex.ru/track/', b))
+          emit("YM_DEEP http=%s %s trackLinks=%s obj=%s artists=%s" % (st, tc, n_t, mt, ar))
 
-          # YM_HANDLERS — старый JSON-хендлер
-          st, b = fetch("https://music.yandex.ru/handlers/playlist.jsx?what=all&kind=3&owner=yamusic-daily")
-          emit("YM_HANDLERS http=%s %s" % (st, b[:350].replace(chr(10), " ")))
+          # YM_API — старый публичный API без токена
+          st, b = fetch("https://api.music.yandex.net/users/yamusic-daily/playlists/3")
+          emit("YM_API http=%s %s" % (st, b[:300]))
           PYEOF
