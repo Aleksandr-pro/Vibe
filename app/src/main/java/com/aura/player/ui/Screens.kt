@@ -80,21 +80,21 @@ fun EmptyLibrary(onPickFiles: () -> Unit, onNewPlaylist: (() -> Unit)? = null) {
         verticalArrangement = Arrangement.Center
     ) {
         Box(
-            Modifier.size(84.dp).clip(CircleShape).background(p.accentSoft),
+            Modifier.size(92.dp).clip(CircleShape).background(p.accentSoft),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.Filled.MusicNote, null, tint = p.accent,
-                modifier = Modifier.size(38.dp)
+                modifier = Modifier.size(42.dp)
             )
         }
-        Spacer(Modifier.height(18.dp))
-        Text("Пока пусто", color = p.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(20.dp))
+        Text("Пока пусто", color = p.text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
         Text(
             "Добавь свои MP3 — они появятся здесь.\n" +
                     "Или ищи онлайн: введи автора или название\nв строке поиска наверху.",
-            color = p.text3, fontSize = 13.sp,
+            color = p.text3, fontSize = 14.sp, lineHeight = 21.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
         Spacer(Modifier.height(20.dp))
@@ -139,10 +139,10 @@ fun WaveScreen(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         item {
-            Text(greet, color = p.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(greet, color = p.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text(
                 "Твоя персональная волна • ${state.tracks.size} треков",
-                color = p.text3, fontSize = 13.sp
+                color = p.text3, fontSize = 14.sp
             )
             Spacer(Modifier.height(12.dp))
         }
@@ -168,23 +168,23 @@ fun WaveScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    CoverArt(hero.cover, 84.dp)
+                    CoverArt(hero.cover, 88.dp)
                     Column(Modifier.weight(1f)) {
-                        Text("СЕЙЧАС В ЭФИРЕ", color = p.accent, fontSize = 10.sp, letterSpacing = 1.5.sp)
+                        Text("СЕЙЧАС В ЭФИРЕ", color = p.accent, fontSize = 11.sp, letterSpacing = 1.5.sp)
                         Text(
-                            hero.title, color = p.text, fontSize = 16.sp,
+                            hero.title, color = p.text, fontSize = 17.sp,
                             fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             "${hero.artist} • ${hero.genre}",
-                            color = p.text2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                            color = p.text2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
-                        Text(hero.mood, color = p.text3, fontSize = 11.sp, maxLines = 1)
+                        Text(hero.mood, color = p.text3, fontSize = 12.sp, maxLines = 1)
                     }
                     PlayButton(state.isPlaying && state.currentTrackId == hero.id, {
                         if (state.currentTrackId == hero.id && state.isPlaying) controller.togglePlay()
                         else controller.playTrackById(hero.id, filtered.map { it.id })
-                    }, size = 46.dp)
+                    }, size = 48.dp)
                 }
                 Spacer(Modifier.height(14.dp))
             }
@@ -508,15 +508,15 @@ private fun ArtistCardRow(a: com.aura.player.data.ArtistResult, onClick: () -> U
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        CoverArt(a.pictureUrl ?: "", 44.dp)
+        CoverArt(a.pictureUrl ?: "", 48.dp)
         Column(Modifier.weight(1f)) {
             Text(
-                a.name, color = p.text, fontSize = 14.sp,
+                a.name, color = p.text, fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             Text(
                 subtitle.ifEmpty { "Онлайн-каталог" },
-                color = p.text3, fontSize = 11.5.sp,
+                color = p.text3, fontSize = 12.5.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
@@ -840,10 +840,10 @@ private fun StatCard(title: String, value: String, modifier: Modifier = Modifier
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
-            value, color = p.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            value, color = p.accent, fontSize = 22.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis
         )
-        Text(title, color = p.text3, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = p.text3, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

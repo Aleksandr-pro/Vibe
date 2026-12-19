@@ -144,12 +144,12 @@ fun Pill(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick
                 shape = RoundedCornerShape(999.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 14.dp, vertical = 7.dp)
     ) {
         Text(
             text,
             color = if (selected) p.text else p.text2,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
         )
     }
@@ -172,16 +172,16 @@ fun TrackRow(
             .clip(RoundedCornerShape(8.dp))
             .background(if (playing) p.accentSoft else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        CoverArt(track.cover, 44.dp)
+        CoverArt(track.cover, 48.dp)
         Column(Modifier.weight(1f)) {
             Text(
                 track.title,
                 color = p.text,
-                fontSize = 13.5.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -189,7 +189,7 @@ fun TrackRow(
             Text(
                 "${track.artist} • ${track.album}",
                 color = p.text3,
-                fontSize = 11.5.sp,
+                fontSize = 12.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -197,17 +197,17 @@ fun TrackRow(
         if (playing) {
             EqBars(color = p.accent)
         } else {
-            Text(fmtTime(track.duration.toFloat()), color = p.text3, fontSize = 11.sp)
+            Text(fmtTime(track.duration.toFloat()), color = p.text3, fontSize = 12.sp)
         }
         Icon(
             imageVector = if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
             contentDescription = "like",
             tint = if (liked) p.accent else p.text3,
             modifier = Modifier
-                .size(28.dp)
+                .size(30.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onLike)
-                .padding(5.dp)
+                .padding(6.dp)
         )
     }
 }
@@ -260,7 +260,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         text,
         modifier = modifier,
         color = LocalPalette.current.text3,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 1.sp
     )
@@ -269,6 +269,6 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun EmptyBox(text: String) {
     Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = LocalPalette.current.text3, fontSize = 13.sp)
+        Text(text, color = LocalPalette.current.text3, fontSize = 14.sp)
     }
 }

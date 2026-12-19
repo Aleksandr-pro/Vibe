@@ -15,8 +15,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -91,7 +95,13 @@ fun Shell(
         val showThemes = maxWidth >= 640.dp
         val expanded = maxWidth >= 1180.dp
 
-        Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                // отступ под статус-бар (edge-to-edge) и жест-бар снизу
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+        ) {
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 if (!compact) {
                     Sidebar(
@@ -161,7 +171,7 @@ fun Shell(
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = if (compact) 148.dp else 96.dp),
+                    .padding(bottom = if (compact) 176.dp else 124.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Box(
@@ -187,31 +197,32 @@ private fun TopBar(state: AuraState, showThemes: Boolean, onOpenEq: () -> Unit) 
     Row(
         Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(60.dp)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // поиск
         Box(
             Modifier
                 .weight(1f)
-                .widthIn(max = 360.dp)
-                .height(34.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .widthIn(max = 380.dp)
+                .height(40.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .background(Color.White.copy(alpha = 0.045f))
-                .border(1.dp, p.line, RoundedCornerShape(8.dp))
-                .padding(horizontal = 10.dp),
+                .border(1.dp, p.line, RoundedCornerShape(10.dp))
+                .padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Search, null, tint = p.text3, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(8.dp))
+                Icon(Icons.Filled.Search, null, tint = p.text3, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(9.dp))
                 Box(Modifier.weight(1f)) {
                     if (state.searchQuery.isEmpty()) {
                         Text(
                             "Поиск треков, артистов, текста...",
-                            color = p.text3, fontSize = 13.sp, maxLines = 1
+                            color = p.text3, fontSize = 14.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                     }
                     androidx.compose.foundation.text.BasicTextField(
@@ -222,7 +233,7 @@ private fun TopBar(state: AuraState, showThemes: Boolean, onOpenEq: () -> Unit) 
                         },
                         singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(
-                            color = p.text, fontSize = 13.sp
+                            color = p.text, fontSize = 14.sp
                         ),
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(p.accent),
                         modifier = Modifier.fillMaxWidth()
@@ -262,13 +273,13 @@ private fun TopIcon(icon: ImageVector, cd: String, onClick: () -> Unit) {
     val p = LocalPalette.current
     Box(
         Modifier
-            .size(34.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .size(38.dp)
+            .clip(RoundedCornerShape(10.dp))
             .background(Color.White.copy(alpha = 0.045f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, cd, tint = p.text2, modifier = Modifier.size(18.dp))
+        Icon(icon, cd, tint = p.text2, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -417,7 +428,7 @@ private fun BottomNav(state: AuraState) {
             .fillMaxWidth()
             .background(p.bgSidebar)
             .border(1.dp, p.line)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceAround
     ) {
         listOf(
@@ -439,12 +450,12 @@ private fun BottomNav(state: AuraState) {
                 Icon(
                     icon, label,
                     tint = if (active) p.accent else p.text3,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(21.dp)
                 )
                 Text(
                     label,
                     color = if (active) p.text else p.text3,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -477,13 +488,13 @@ private fun PlayerBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(fmtTime(state.currentTime), color = p.text3, fontSize = 10.sp)
+            Text(fmtTime(state.currentTime), color = p.text3, fontSize = 11.sp)
             SlimSlider(
                 value = (state.currentTime / dur).coerceIn(0f, 1f),
                 onSeek = { controller.seekTo(it * dur) },
                 modifier = Modifier.weight(1f)
             )
-            Text(fmtTime(dur), color = p.text3, fontSize = 10.sp)
+            Text(fmtTime(dur), color = p.text3, fontSize = 11.sp)
         }
         Row(
             Modifier
@@ -492,15 +503,15 @@ private fun PlayerBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            CoverArt(track.cover, 40.dp, Modifier.clickable(onClick = onFullscreen))
+            CoverArt(track.cover, 44.dp, Modifier.clickable(onClick = onFullscreen))
             Column(Modifier.weight(1f)) {
                 Text(
-                    track.title, color = p.text, fontSize = 13.sp,
+                    track.title, color = p.text, fontSize = 14.5.sp,
                     fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     if (state.activeFocusSoundId != null) "Режим фокуса" else track.artist,
-                    color = p.text3, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    color = p.text3, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
             // лайк
@@ -509,13 +520,13 @@ private fun PlayerBar(
                 "like",
                 tint = if (state.isLiked(track.id)) p.accent else p.text3,
                 modifier = Modifier
-                    .size(30.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
                     .clickable { controller.toggleLike(track.id) }
-                    .padding(6.dp)
+                    .padding(7.dp)
             )
             BarIcon(Icons.Filled.SkipPrevious, "prev") { controller.prevTrack() }
-            PlayButton(state.isPlaying, { controller.togglePlay() }, size = 38.dp)
+            PlayButton(state.isPlaying, { controller.togglePlay() }, size = 42.dp)
             BarIcon(Icons.Filled.SkipNext, "next") { controller.nextTrack() }
             if (!compact) {
                 BarIcon(
@@ -548,10 +559,10 @@ private fun BarIcon(icon: ImageVector, cd: String, tint: androidx.compose.ui.gra
         icon, cd,
         tint = tint ?: p.text2,
         modifier = Modifier
-            .size(30.dp)
+            .size(32.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick)
-            .padding(6.dp)
+            .padding(7.dp)
     )
 }
 

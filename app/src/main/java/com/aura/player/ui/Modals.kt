@@ -12,10 +12,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -183,6 +187,8 @@ fun FullscreenOverlay(state: AuraState, controller: PlayerController, onClose: (
         Modifier
             .fillMaxSize()
             .background(p.bg)
+            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)
+            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars)
             .padding(horizontal = 24.dp, vertical = 14.dp)
     ) {
         Row(
@@ -192,7 +198,7 @@ fun FullscreenOverlay(state: AuraState, controller: PlayerController, onClose: (
         ) {
             Icon(
                 Icons.Filled.KeyboardArrowDown, "Закрыть", tint = p.text2,
-                modifier = Modifier.size(30.dp).clip(CircleShape).clickable(onClick = onClose)
+                modifier = Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onClose)
             )
             Text(
                 "СЕЙЧАС ИГРАЕТ",
